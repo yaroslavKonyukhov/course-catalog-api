@@ -155,3 +155,11 @@ invisible to JavaScript.
 - The role is read from the database on every request instead of sitting in the token. We pay one `SELECT` on `users` per request with a token (`try_n_plus_1.py` shows 4 queries instead of 3); we get instant changes: a demoted administrator gets 403 on the very next request with the same token (experiment 4), and a deleted user gets 401. A role inside the token would stay valid until `exp`.
 - The closed GraphQL field allows null, and the permission hangs on the field of the type. The field, because GraphQL reaches the same `Student` by several paths (`student`, `enrollments → student`), and a check on one root query left the others open (experiment 6a). Null, because a denied non-null field nulls its parent: the client lost the allowed name and then the whole list because of one hidden e-mail (experiment 6b).
 - `proxy.ts` checks only that a cookie exists, while `verifySession()` stands next to the data. The first check cannot verify the token without calling the API, so a made-up value passes it (experiment 7b opened the page with `session=forged.token.value`); it only saves an anonymous visitor a render. The real check asks the API, which verifies the signature, the expiry and the user; it stands in the page so that a new page that forgets it fails instead of opening.
+
+## Bonus
+
+This section exists only on the `lab9-extras` branch; `main` is the submitted version without the bonuses.
+
+### 1. Closed by default: a router with a dependency
+
+A demonstration route `/secret` in `APIRouter(dependencies=[Depends(get_current_user)])`: without a token `401`, `www-authenticate: Bearer`, Problem Details `"detail": "Not authenticated"`; with Aigerim's token `{"ok": true}`. `scan_routes.py` showed the row `GET /secret  401  200  200`, and the route was not in the "open without a token" list — it got the check without a single line in the route itself. The route was removed after the experiment. Into such a router I would move everything that works with personal data: `GET /me`, `GET /enrollments`, `POST /enrollments`, `GET /students/{id}`, `GET /students/{id}/enrollments`, `POST /courses/{id}/like`, `POST /students`; outside it, deliberately public, stay `GET /`, `GET /courses`, `GET /courses/{id}`, `GET /stats/courses` and `POST /auth/login`. Then a new route is closed unless it is put outside on purpose.
