@@ -12,6 +12,7 @@ BASE = "http://localhost:8000"
 now = datetime.now(timezone.utc)
 claims = {
     "sub": "2",
+    "ver": 0,
     "iss": "course-catalog-api",
     "iat": now,
     "exp": now + timedelta(minutes=15),
